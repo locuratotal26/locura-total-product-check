@@ -1,0 +1,5 @@
+'use strict';
+const CACHE='lt-return-scanner-install-v1';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./manifest.webmanifest','./icon-192.png','./icon-512.png'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lt-return-scanner-install-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset="utf-8"><title>Return Scanner</title><p>Sin conexión. Conéctate a Internet y vuelve a abrir la aplicación.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'}})));return}if(/\/(manifest\.webmanifest|icon-(192|512)\.png)$/.test(u.pathname))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});
