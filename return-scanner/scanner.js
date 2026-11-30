@@ -7,6 +7,9 @@ const productFields=['name','brand','model','manufacturer','weight','features'];
 let db, session, busy=false, stream, timer, epoch=0, selected=[], market=null, saved=false, verified=false, realPhoto=null;
 const key='locura-return-manifest-v1';
 function classify(code){const c=norm(code);if(/^LPN[A-Z0-9]+$/.test(c))return 'LPN';if(/^X0[A-Z0-9]{8}$/.test(c))return 'FNSKU';if(/^(B[A-Z0-9]{9}|[0-9]{9}[0-9X])$/.test(c))return 'ASIN';if(/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(c)){const d=[...c].map(Number),check=d.pop();return (10-d.reverse().reduce((s,v,i)=>s+v*(i%2?1:3),0)%10)%10===check?'GTIN':'Desconocido';}return 'Desconocido'}
+function isDhlTransport(code){const c=norm(code);return /^0034\d{16}$/.test(c)||/^(?:\(Y\)|Y)?AP\d{10,18}$/.test(c)}
+function showDhlTransport(){reset();$('kind').textContent='DHL · etiqueta de transporte';msg('Etiqueta DHL leída. El código de envío no identifica el artículo. Escanea el EAN de la caja del producto, fotografía el artículo o utiliza una correspondencia facilitada por el proveedor.');}
+function reviewScannedCode(code){reset();$('code').value=code;$('kind').textContent='Tipo: '+classify(code);msg('Código leído. Comprueba que pertenece al producto y no al transporte antes de pulsar Identificar código.',true)}
 function manifest(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
 function matchManifest(c){const a=manifest().filter(x=>norm(x.lpn)===norm(c));return a.length===1?a[0]:null}
 function stop(){epoch++;clearTimeout(timer);if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;$('video').srcObject=null;$('video').hidden=true;$('stop').hidden=true}
@@ -32,7 +35,38 @@ async function euroPrices(commercial,exact){
 async function web(p,commercial){const data=await invoke('buscar-producto-web',{name:t(p.name),brand:t(p.brand),model:t(p.model),barcode:commercial});const w=data.product||data.producto||{};const exact=!data.identity_unverified&&((commercial&&norm(w.barcode)===norm(commercial))||(t(p.brand)&&t(p.model)&&norm(p.brand)===norm(w.brand)&&norm(p.model)===norm(w.model)))&&(data.sources||[]).length>0;verified=Boolean(exact);if(exact){fill(w);if(Number(w.market_price_eur)>0){market=Number(w.market_price_eur);$('market').textContent=market.toFixed(2)+' €'}}else{if(!t($('name').value)&&t(w.name))$('name').value=t(w.name);$('features').value=[t($('features').value),'Identidad web no confirmada. Revisar antes de publicar.'].filter(Boolean).join('\n')}
 sources(data);if(t($('name').value))await Promise.all([images([$('name').value,$('brand').value,$('model').value,commercial].filter(Boolean).join(' '),exact),euroPrices(commercial,exact)]);msg(exact?'Coincidencia propuesta con fuentes. Comprueba el artículo real.':'Identidad sin confirmar. Revisa el artículo, fotos y ficha.',!exact)}
 async function lookup(){if(busy||!session)return;const code=norm($('code').value);if(!code)return msg('Introduce o escanea un código.',true);$('code').value=code;reset(true);lock(true);try{const kind=classify(code);$('kind').textContent='Tipo: '+kind;let p={},commercial=code;if(['LPN','FNSKU','Desconocido'].includes(kind)){const mapped=matchManifest(code);if(!mapped){const {data,error}=await db.from('productos').select('name,brand,model,features,manufacturer,weight,barcode').eq('barcode',code).limit(2);if(error)throw error;if(data?.length===1){fill({...data[0],weight_kg:data[0].weight});msg('Ficha anterior encontrada; comprueba el artículo y su estado.');return}msg('Código interno sin correspondencia. Importa el listado del proveedor o fotografía el producto.',true);return}p=mapped;commercial=t(mapped.ean||mapped.asin);if(!['GTIN','ASIN'].includes(classify(commercial)))commercial='';fill(p);if(!commercial&&!t(p.name))return msg('Listado sin referencia comercial ni nombre.',true)}msg('Buscando producto, precio y fotos…');await web(p,commercial)}catch(e){msg('No se pudo completar: '+e.message,true)}finally{lock(false)}}
-async function start(){if(busy)return;stop();if(!('BarcodeDetector'in window)||!navigator.mediaDevices?.getUserMedia)return msg('Escáner nativo no disponible en este navegador. Introduce el código manualmente o usa Chrome Android.',true);const token=epoch;try{const available=await BarcodeDetector.getSupportedFormats();const formats=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code','data_matrix'].filter(x=>available.includes(x));if(!formats.length)throw Error('Formatos no compatibles');const detector=new BarcodeDetector({formats});const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(token!==epoch){s.getTracks().forEach(x=>x.stop());return}stream=s;$('video').srcObject=s;$('video').hidden=false;$('stop').hidden=false;msg('Apunta únicamente al código del producto o LPN.');const tick=async()=>{if(token!==epoch)return;try{if($('video').readyState>=2){const a=await detector.detect($('video'));if(token!==epoch)return;const hit=a.map(x=>t(x.rawValue)).find(x=>['GTIN','ASIN','LPN','FNSKU'].includes(classify(x)));if(hit){$('code').value=hit;stop();await lookup();return}}}catch{}if(token===epoch)timer=setTimeout(tick,250)};tick()}catch(e){if(token===epoch){stop();msg('Cámara no disponible: '+e.message,true)}}}
+async function start(){
+  if(busy)return;stop();
+  if(!('BarcodeDetector'in window)||!navigator.mediaDevices?.getUserMedia)return msg('Escáner nativo no disponible. Abre en Chrome Android o utiliza Foto etiqueta o el código manual.',true);
+  const token=epoch;
+  try{
+    const available=await BarcodeDetector.getSupportedFormats();
+    const formats=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','qr_code','data_matrix','codabar','pdf417','aztec'].filter(x=>available.includes(x));
+    if(!formats.length)throw Error('Formatos no compatibles');
+    const detector=new BarcodeDetector({formats});
+    const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(token!==epoch){camera.getTracks().forEach(x=>x.stop());return}
+    stream=camera;const video=$('video');video.srcObject=camera;video.hidden=false;$('stop').hidden=false;await video.play();
+    msg('Apunta al código. Evita reflejos y deja visibles ambos extremos.');
+    let errors=0,previous='',repeats=0;
+    const tick=async()=>{
+      if(token!==epoch)return;
+      try{
+        if(video.readyState>=2){
+          const raw=[...new Set((await detector.detect(video)).map(x=>t(x.rawValue)).filter(x=>x&&x.length<=60))];
+          if(token!==epoch)return;errors=0;
+          if(raw.some(isDhlTransport)){showDhlTransport();return}
+          const product=raw.filter(x=>['GTIN','ASIN','LPN','FNSKU'].includes(classify(x)));
+          if(product.length===1&&!/^\d{14}$/.test(norm(product[0]))){$('code').value=product[0];stop();await lookup();return}
+          if(raw.length===1){const candidate=raw[0];repeats=candidate===previous?repeats+1:1;previous=candidate;if(repeats>=2){reviewScannedCode(candidate);return}}
+          else if(raw.length>1){msg('Varios códigos detectados. Acerca la cámara a uno solo o utiliza Foto etiqueta.',true);previous='';repeats=0}
+          else{previous='';repeats=0}
+        }
+      }catch(e){if(token===epoch&&++errors>=4){stop();msg('No se pudo leer con la cámara: '+(e.message||'error de lectura')+'. Prueba Foto etiqueta o el código manual.',true);return}}
+      if(token===epoch)timer=setTimeout(tick,250);
+    };tick();
+  }catch(e){if(token===epoch){stop();msg('Cámara no disponible: '+e.message,true)}}
+}
 async function jpeg(blob){if(!blob||blob.size>18*1024*1024)throw Error('Imagen demasiado grande');const bm=await createImageBitmap(blob);try{const s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bm,0,0,c.width,c.height);return {data:c.toDataURL('image/jpeg',.85),blob:await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('No se pudo convertir la foto')),'image/jpeg',.85))}}finally{bm.close()}}
 async function analyze(file){if(!file||busy)return;reset(true);lock(true);try{msg('Analizando fotografía…');const j=await jpeg(file);realPhoto={blob:j.blob,preview:j.data,use:true};renderPhotos([realPhoto]);const c=t($('code').value),commercial=['GTIN','ASIN'].includes(classify(c))?c:'';const data=await invoke('analizar-producto',{image:j.data,barcode:commercial});const p=data.product||data.producto||{};if(!t(p.name))throw Error('No se identificó el producto');fill(p);await web(p,commercial)}catch(e){msg('Análisis incompleto: '+e.message,true)}finally{lock(false)}}
 
@@ -57,7 +91,9 @@ async function readLabel(file){
     const j=await jpeg(file);
     let scanned=[];
     if('BarcodeDetector' in window){try{const bm=await createImageBitmap(j.blob);try{const d=new BarcodeDetector();scanned=(await d.detect(bm)).map(x=>norm(x.rawValue))}finally{bm.close()}}catch{}}
+    if(scanned.some(isDhlTransport)){showDhlTransport();return}
     const result=await invoke('leer-etiqueta-devolucion',{image:j.data});
+    if(Array.isArray(result.codes)&&result.codes.some(isDhlTransport)){showDhlTransport();return}
     const all=[...new Set((Array.isArray(result.codes)?result.codes:[]).map(norm))].filter(x=>classify(x)!=='Desconocido');
     const native=[...new Set(scanned)].filter(x=>classify(x)!=='Desconocido');
     const commercial=all.filter(x=>['GTIN','ASIN'].includes(classify(x)));
