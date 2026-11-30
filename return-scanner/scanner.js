@@ -58,16 +58,29 @@ async function readLabel(file){
     let scanned=[];
     if('BarcodeDetector' in window){try{const bm=await createImageBitmap(j.blob);try{const d=new BarcodeDetector();scanned=(await d.detect(bm)).map(x=>norm(x.rawValue))}finally{bm.close()}}catch{}}
     const result=await invoke('leer-etiqueta-devolucion',{image:j.data});
-    const all=[...new Set((result.codes||[]).map(norm))].filter(x=>classify(x)!=='Desconocido');if(!all.length&&scanned.length){msg('Se ha detectado un código, pero no se ha confirmado que sea comercial. Compruébalo e introdúcelo manualmente.',true);}
+    const all=[...new Set((Array.isArray(result.codes)?result.codes:[]).map(norm))].filter(x=>classify(x)!=='Desconocido');
+    const native=[...new Set(scanned)].filter(x=>classify(x)!=='Desconocido');
     const commercial=all.filter(x=>['GTIN','ASIN'].includes(classify(x)));
     const internal=all.filter(x=>['LPN','FNSKU'].includes(classify(x)));
-    $('kind').textContent='Idioma: '+(t(result.language)||'No determinado')+' · '+all.length+' código(s)';
+    const candidates=native.filter(x=>!all.includes(x));
+    $('kind').textContent='Idioma: '+(t(result.language)||'No determinado')+' · '+all.length+' código(s) IA · '+native.length+' cámara';
+    let p={name:t(result.name),brand:t(result.brand),model:t(result.model)};
+    fill(p);
     if(commercial.length>1||(!commercial.length&&internal.length>1)){msg('Hay varios códigos posibles: '+all.join(', ')+'. Introduce el correcto para continuar.',true);return}
-    let p={name:t(result.name),brand:t(result.brand),model:t(result.model)},c=commercial[0]||internal[0]||'';
+    let c=commercial[0]||internal[0]||'';
+    if(!c&&candidates.length===1)c=candidates[0];
     $('code').value=c;
     let id=commercial[0]||'';
     if(!id&&c){const mapped=matchManifest(c);if(mapped){p={...p,...Object.fromEntries(Object.entries(mapped).filter(([,v])=>t(v)))};const test=norm(mapped.ean||mapped.asin);if(['GTIN','ASIN'].includes(classify(test)))id=test}}
-    if(!id&&!p.name&&!p.model){msg('La etiqueta no identifica el producto. Importa el listado LPN o fotografía el artículo.',true);return}
+    if(!id&&c&&['LPN','FNSKU'].includes(classify(c))&&!p.name&&!p.model&&!p.brand){
+      const {data,error}=await db.from('productos').select('name,brand,model,features,manufacturer,weight,barcode').eq('barcode',c).limit(2);
+      if(error)throw error;
+      if(data?.length===1){fill({...data[0],weight_kg:data[0].weight});msg('Ficha anterior encontrada; comprueba el artículo y su estado.');return}
+    }
+    if(!id&&!p.name&&!p.model&&!p.brand){
+      if(candidates.length>1&&!c){msg('La cámara ha leído varios identificadores posibles. Revisa la etiqueta e introduce el código comercial correcto.',true);return}
+      msg(c?'Código leído: '+c+'. Si es comercial, compruébalo y pulsa Identificar código. Para un código interno, importa el listado del proveedor o fotografía el artículo.':'No se ha identificado el producto. Fotografía toda la etiqueta con buena luz o el artículo.',true);return
+    }
     fill(p);
     await web(p,id);
   }catch(e){msg('Lectura incompleta: '+e.message,true)}finally{lock(false)}
