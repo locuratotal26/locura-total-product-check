@@ -1,0 +1,31 @@
+name: Return Scanner Android APK
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['android-return-scanner/**', '.github/workflows/return-scanner-android.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build signed test APK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -1)"
+          test -x "$SDKMANAGER"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          bash android-return-scanner/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocuraTotal-ReturnScanner-beta
+          path: android-return-scanner/build/LocuraTotal-ReturnScanner-beta.apk
+          if-no-files-found: error
