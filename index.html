@@ -7,8 +7,8 @@
 <div id="loginPanel" class="panel hidden"><h2>Acceder a Locura Total</h2><form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" required><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" required><button id="loginBtn" type="submit">Iniciar sesión</button></form><p id="loginMessage" role="status"></p><p class="muted">Utiliza el usuario creado en Supabase. No escribas la contraseña en GitHub.</p></div>
 <div id="app" class="hidden"><div class="panel"><p>Sesión: <strong id="userEmail"></strong></p><button id="logout" class="secondary" type="button">Cerrar sesión</button></div>
 <div class="panel"><h2>Registrar producto</h2><div class="notice">Los datos se guardan en Supabase. La foto solo se previsualiza: aún no se sube. La aprobación no publica en TikTok Shop ni certifica autenticidad.</div>
-<div class="panel" style="background:#181621"><h2>📷 Escáner de códigos de barras</h2><p class="muted">Escanea con la cámara o escribe el EAN/UPC manualmente. El código se colocará en el formulario.</p><div class="scan-controls"><button type="button" id="startScan">Abrir cámara y escanear</button><button type="button" id="stopScan" class="secondary" disabled>Cerrar cámara</button></div><video id="scanVideo" class="scanner hidden" autoplay playsinline muted></video><p id="scanStatus" role="status"></p><label for="manualCode">Introducir código manualmente</label><input id="manualCode" inputmode="numeric" autocomplete="off" placeholder="EAN / UPC (8 a 14 dígitos)"><button type="button" id="useManual">Usar este código</button><button type="button" id="lookupCode" class="secondary">Buscar datos disponibles</button><p class="muted">La búsqueda automática inicial consulta Open Food Facts (principalmente alimentos). No es un catálogo universal de electrónica, ropa o devoluciones. Comprueba siempre los datos encontrados.</p></div><form id="productForm"><div class="grid"><div><label for="name">Nombre del producto *</label><input id="name" required></div><div><label for="barcode">Código de barras / EAN</label><input id="barcode" inputmode="numeric"></div><div><label for="brand">Marca</label><input id="brand"></div><div><label for="manufacturer">Fabricante</label><input id="manufacturer"></div><div><label for="weight">Peso (kg)</label><input id="weight" type="number" min="0" step="0.001"></div><div><label for="price">Precio de venta (€)</label><input id="price" type="number" min="0" step="0.01"></div><div><label for="condition">Estado</label><select id="condition"><option>Nuevo</option><option>Como nuevo</option><option>Usado</option><option>Sin comprobar</option><option>Para piezas</option></select></div><div><label for="auth">Autenticidad</label><select id="auth"><option value="Sin verificar">Sin verificar</option><option value="Indicios de originalidad; pendiente de confirmar">Indicios de originalidad; pendiente de confirmar</option><option value="Sospecha de falsificación">Sospecha de falsificación</option><option value="Verificado con documentación del fabricante">Verificado con documentación del fabricante</option></select></div></div>
-<label for="features">Características y observaciones</label><textarea id="features"></textarea><label for="photo">Fotografía (solo vista previa; no se guarda)</label><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="preview" hidden alt="Vista previa del producto"><div><button id="saveBtn" type="submit">Guardar borrador en la nube</button><button type="reset" class="secondary">Limpiar</button></div></form><p id="message" role="status"></p></div>
+<div class="panel" style="background:#181621"><h2>📷 Escáner de códigos de barras</h2><p class="muted">Escanea con la cámara o escribe el EAN/UPC manualmente. El código se colocará en el formulario.</p><div class="scan-controls"><button type="button" id="startScan">Abrir cámara y escanear</button><button type="button" id="stopScan" class="secondary" disabled>Cerrar cámara</button></div><video id="scanVideo" class="scanner hidden" autoplay playsinline muted></video><p id="scanStatus" role="status"></p><label for="manualCode">Introducir código manualmente</label><input id="manualCode" inputmode="numeric" autocomplete="off" placeholder="EAN / UPC (8 a 14 dígitos)"><button type="button" id="useManual">Usar este código</button><button type="button" id="lookupCode" class="secondary">Buscar datos disponibles</button><p class="muted">La búsqueda automática inicial consulta Open Food Facts (principalmente alimentos). No es un catálogo universal de electrónica, ropa o devoluciones. Comprueba siempre los datos encontrados.</p></div><form id="productForm"><div class="grid"><div><label for="name">Nombre del producto *</label><input id="name" required></div><div><label for="barcode">Código de barras / EAN</label><input id="barcode" inputmode="numeric"></div><div><label for="brand">Marca</label><input id="brand" placeholder="Marca real o Sin marca"></div><div><label for="manufacturer">Fabricante</label><input id="manufacturer"></div><div><label for="weight">Peso (kg)</label><input id="weight" type="number" min="0" step="0.001"></div><div><label for="price">Precio de venta (€)</label><input id="price" type="number" min="0" step="0.01"></div><div><label for="condition">Estado</label><select id="condition"><option>Nuevo</option><option>Como nuevo</option><option>Usado</option><option selected>Sin comprobar</option><option>Para piezas</option></select></div><div><label for="auth">Autenticidad (verificación humana)</label><select id="auth"><option value="Sin verificar">Sin verificar</option><option value="Indicios de originalidad; pendiente de confirmar">Indicios de originalidad; pendiente de confirmar</option><option value="Sospecha de falsificación">Sospecha de falsificación</option><option value="Verificado con documentación del fabricante">Verificado con documentación del fabricante</option></select></div></div>
+<p class="muted">Una ficha por artículo. Comprueba el producto físico, conserva su factura y referencia de lote fuera de la descripción comercial. La IA y una factura genérica no certifican autenticidad. No vendas artículos de origen dudoso.</p><label for="features">Características y observaciones</label><textarea id="features"></textarea><label for="photo">Fotografía (solo vista previa; no se guarda)</label><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="preview" hidden alt="Vista previa del producto"><div><button id="saveBtn" type="submit">Guardar borrador en la nube</button><button type="reset" class="secondary">Limpiar</button></div></form><p id="message" role="status"></p></div>
 <div class="panel"><h2>Productos y borradores</h2><button id="refresh" class="secondary" type="button">Actualizar lista</button><div id="items"></div><button id="export" class="secondary" type="button">Exportar copia JSON</button></div>
 <div class="panel"><h2>Próximas integraciones</h2><p>Más catálogos de fabricantes, comprobación asistida, almacenamiento de fotografías y publicación mediante API oficial de TikTok Shop.</p></div></div></main>
 <script>
@@ -262,6 +262,23 @@ $('lookupCode').onclick=async()=>{const code=($('manualCode').value||$('barcode'
 $('photo').addEventListener('change',e=>{const file=e.target.files[0];if(!file){$('preview').hidden=true;return}if(!file.type.startsWith('image/')){message('Selecciona una imagen válida.',true);return}const url=URL.createObjectURL(file);$('preview').src=url;$('preview').hidden=false;$('preview').onload=()=>URL.revokeObjectURL(url)});
 $('productForm').addEventListener('reset',()=>{$('preview').hidden=true});
 $('productForm').addEventListener('submit',async e=>{e.preventDefault();if(!value('name'))return;const row={name:value('name'),barcode:value('barcode')||null,brand:value('brand')||null,manufacturer:value('manufacturer')||null,weight:value('weight')===''?null:Number(value('weight')),price:value('price')===''?null:Number(value('price')),condition:value('condition'),auth:value('auth'),features:value('features')||null,approved:false};$('saveBtn').disabled=true;message('Guardando en Supabase...');const {error}=await db.from('productos').insert(row);$('saveBtn').disabled=false;if(error){message('No se pudo guardar: '+errText(error),true);return}e.target.reset();message('Borrador guardado en Supabase.');await loadProducts()});
+function locuraDescripcionComercial(v) {
+  return String(v || '').split(/Datos web (?:pendientes de verificar:|\(revisar\):)/i)[0].trim();
+}
+function locuraErroresFicha(p) {
+  const errores = [];
+  if (!String(p.name || '').trim() || /productos?\s+variados?|cajas?\s+sorpresa|lotes?\s+sorpresa|pal[eé]s?\s+mixtos?/i.test(p.name)) errores.push('nombre individual del artículo');
+  const marca = String(p.brand || '').trim();
+  if (!marca || /^(pendiente|desconocida|no identificada|n\/?a)$/i.test(marca)) errores.push('marca real o Sin marca');
+  const sinMarca = /^sin marca$/i.test(marca);
+  if (p.auth === 'Sospecha de falsificación' || (!sinMarca && p.auth !== 'Verificado con documentación del fabricante')) errores.push('autenticidad documental');
+  if (!['Nuevo','Como nuevo','Usado'].includes(p.condition)) errores.push('estado comprobado y apto para venta');
+  if (!locuraDescripcionComercial(p.features)) errores.push('descripción comprobada');
+  if (!Array.isArray(p.image_urls) || !p.image_urls.length) errores.push('fotografía guardada');
+  return errores;
+}
+window.locuraDescripcionComercial = locuraDescripcionComercial;
+window.locuraErroresFicha = locuraErroresFicha;
 async function editarGuardado(p) {
   const dialogo = document.createElement('dialog');
   dialogo.className = 'lt-edit-dialog';
@@ -270,12 +287,14 @@ async function editarGuardado(p) {
   titulo.textContent = 'Editar producto guardado';
   editor.append(titulo);
   const campos = {};
-  for (const [key,label] of [['name','Nombre'],['brand','Marca'],['model','Modelo'],['condition','Estado'],['features','Descripción y características']]) {
+  for (const [key,label] of [['name','Nombre'],['brand','Marca real o Sin marca'],['model','Modelo'],['barcode','EAN / UPC'],['manufacturer','Fabricante'],['price','Precio de venta (€)'],['condition','Estado'],['auth','Autenticidad (revisión humana)'],['features','Descripción y características']]) {
     const l = document.createElement('label');
     l.textContent = label;
-    const campo = key === 'condition' ? $('condition').cloneNode(true) : document.createElement(key === 'features' ? 'textarea' : 'input');
+    const campo = ['condition','auth'].includes(key) ? $(key).cloneNode(true) : document.createElement(key === 'features' ? 'textarea' : 'input');
+    if (key === 'price') { campo.type = 'number'; campo.min = '0.01'; campo.step = '0.01'; }
     campo.removeAttribute('id');
-    campo.value = p[key] || '';
+    campo.value = p[key] ?? '';
+    if (key === 'auth' && !campo.value) campo.value = 'Sin verificar';
     if (key === 'condition' && !campo.value) {
       campo.value = 'Sin comprobar';
     }
@@ -300,6 +319,10 @@ async function editarGuardado(p) {
     guardar.disabled = cancelar.disabled = true;
     const fila = Object.fromEntries(Object.entries(campos).map(([k,v])=>[k,v.value.trim() || null]));
     if(!fila.name) { aviso.textContent='Introduce un nombre.'; guardar.disabled=cancelar.disabled=false; return; }
+    if (fila.price !== null) {
+      fila.price = Number(fila.price);
+      if (!Number.isFinite(fila.price) || fila.price <= 0) { aviso.textContent='Precio no válido.'; guardar.disabled=cancelar.disabled=false; return; }
+    }
     fila.approved=false;
     try {
       const {error} = await db.from('productos').update(fila).eq('id',p.id).select('id').single();
@@ -464,6 +487,11 @@ d.append(detalles);
       : 'Aprobar borrador';
 
     btn.onclick = async () => {
+      if (!p.approved) {
+        const faltan = locuraErroresFicha(p);
+        if (faltan.length) { message('Revisa antes de aprobar: ' + faltan.join(', '), true); return; }
+        if (!confirm('Confirma que has revisado físicamente este artículo, que sus fotos y descripción coinciden, que conservas documentación de procedencia y que puedes venderlo legalmente en TikTok Shop. Si no puedes confirmarlo, cancela.')) return;
+      }
       btn.disabled = true;
       const { error } = await db.from('productos')
         .update({ approved: !p.approved })
@@ -483,7 +511,7 @@ d.append(detalles);
     const subasta = document.createElement('button');
     subasta.type = 'button';
     subasta.className = 'lt-send';
-    subasta.textContent = '🔨 ENVIAR A SUBASTA LIVE';
+    subasta.textContent = '🔨 Preparar subasta LIVE';
     subasta.style.cssText =
       'background:#f244b3;color:white;font-weight:bold;width:100%;margin-top:10px';
 
@@ -495,6 +523,31 @@ d.append(detalles);
     };
 
     d.append(subasta);
+    const normal = document.createElement('button');
+    normal.type = 'button';
+    normal.className = 'secondary';
+    normal.textContent = '📋 Copiar ficha individual (venta normal)';
+    normal.onclick = async () => {
+      const faltan = locuraErroresFicha(p);
+      if (!p.approved) faltan.push('aprobación del borrador');
+      if (!(Number(p.price) > 0) || !Number.isFinite(Number(p.price))) faltan.push('precio de venta');
+      if (faltan.length) { message('Ficha pendiente: ' + faltan.join(', '), true); return; }
+      if (!confirm('¿Has comprobado personalmente el artículo, sus fotos, su procedencia y su elegibilidad para la venta normal?')) return;
+      const texto = [
+        'Producto: ' + p.name,
+        'Marca: ' + p.brand,
+        'Modelo: ' + (p.model || 'No indicado'),
+        'Estado: ' + p.condition,
+        ...(p.barcode ? ['EAN/UPC: ' + p.barcode] : []),
+        ...(p.manufacturer ? ['Fabricante: ' + p.manufacturer] : []),
+        ...(Number(p.weight) > 0 ? ['Peso (kg): ' + p.weight] : []),
+        'Descripción: ' + locuraDescripcionComercial(p.features),
+        'Precio: ' + Number(p.price).toFixed(2) + ' €'
+      ].join('\n');
+      try { await navigator.clipboard.writeText(texto); message('Ficha individual copiada. Completa la publicación manual en Seller Center solo si está permitida.'); }
+      catch { message('No se pudo copiar. Abre Ver información completa.', true); }
+    };
+    d.append(normal);
     const editar = document.createElement('button');
     editar.type = 'button';
     editar.className = 'secondary lt-edit';
@@ -1279,7 +1332,7 @@ panelSubasta.className = 'panel hidden';
 panelSubasta.innerHTML = `
   <h3>🔨 6. Subasta temporal LIVE</h3>
   <p class="lt-empty-auction">Selecciona un producto guardado y pulsa Enviar a subasta LIVE.</p>
-  <p class="lt-auction-note">Modo preparación · No publica en TikTok Shop</p>
+  <p class="lt-auction-note">Solo preparación interna. La publicación y las pujas requieren la función oficial y autorización de TikTok Shop.</p>
 
   <p id="locuraSubastaProducto">Producto: pendiente</p>
   <p id="locuraSubastaEstado">Estado: pendiente</p>
@@ -1300,7 +1353,7 @@ panelSubasta.innerHTML = `
   font-weight:bold;width:100%;
   padding:16px;border-radius:12px;"
   disabled>
-  🚀 PUBLICAR EN TIKTOK SHOP
+  🔒 PUBLICACIÓN LIVE QUICK NO HABILITADA
 </button>
 
 <p id="locuraEstadoPublicacion" role="status">
@@ -1335,15 +1388,15 @@ function datosSubastaActual() {
     marca: p ? p.brand : valor('brand'),
     modelo: p ? p.model : valor('model'),
     estado: p ? p.condition : valor('condition'),
-    descripcion: p ? p.features : valor('features'),
+    descripcion: window.locuraDescripcionComercial(p ? p.features : valor('features')),
     puja: Number(campoPuja.value)
   };
 }
 
 function validarSubasta(d) {
-  return d.nombre &&
-    d.estado &&
-    d.estado !== 'Sin comprobar' &&
+  return !!productoSubastaGuardado?.approved &&
+    window.locuraErroresFicha(productoSubastaGuardado).length === 0 &&
+    d.nombre && d.estado &&
     Number.isFinite(d.puja) &&
     d.puja > 0;
 }
@@ -1353,7 +1406,7 @@ botonRevisar.onclick = () => {
 
   if (!validarSubasta(d)) {
     avisoSubasta.textContent =
-      '⚠️ Revisa el producto, estado y puja inicial.';
+      '⚠️ Selecciona una ficha guardada y aprobada, con autenticidad y estado revisados, y una puja inicial válida.';
     botonCopiar.disabled = true;
     return;
   }
@@ -1373,6 +1426,7 @@ botonCopiar.onclick = async () => {
     return;
   }
 
+  if (!confirm('Confirma que has revisado el artículo y su documentación. La ficha solo se puede usar en subastas oficiales si TikTok autoriza tu cuenta.')) return;
   const texto = [
     'Producto: ' + d.nombre,
     'Marca: ' + (d.marca || 'Pendiente'),
