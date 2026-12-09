@@ -277,6 +277,8 @@ function locuraErroresFicha(p) {
   if (!Array.isArray(p.image_urls) || !p.image_urls.length) errores.push('fotografía guardada');
   return errores;
 }
+window.locuraDescripcionComercial = locuraDescripcionComercial;
+window.locuraErroresFicha = locuraErroresFicha;
 async function editarGuardado(p) {
   const dialogo = document.createElement('dialog');
   dialogo.className = 'lt-edit-dialog';
@@ -1386,14 +1388,14 @@ function datosSubastaActual() {
     marca: p ? p.brand : valor('brand'),
     modelo: p ? p.model : valor('model'),
     estado: p ? p.condition : valor('condition'),
-    descripcion: locuraDescripcionComercial(p ? p.features : valor('features')),
+    descripcion: window.locuraDescripcionComercial(p ? p.features : valor('features')),
     puja: Number(campoPuja.value)
   };
 }
 
 function validarSubasta(d) {
   return !!productoSubastaGuardado?.approved &&
-    locuraErroresFicha(productoSubastaGuardado).length === 0 &&
+    window.locuraErroresFicha(productoSubastaGuardado).length === 0 &&
     d.nombre && d.estado &&
     Number.isFinite(d.puja) &&
     d.puja > 0;
