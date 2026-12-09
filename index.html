@@ -1503,6 +1503,15 @@ resultados.style.cssText =
 elegidas.style.cssText =
   'display:grid;grid-template-columns:1fr 1fr;gap:10px';
 
+function locuraLeerVistaPrevia(archivo) {
+  return new Promise((resolve,reject) => {
+    const lector = new FileReader();
+    lector.onload = () => typeof lector.result === 'string' ? resolve(lector.result) : reject(new Error('Vista previa no disponible'));
+    lector.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    lector.onabort = () => reject(new Error('Lectura cancelada'));
+    lector.readAsDataURL(archivo);
+  });
+}
 function actualizarFotosWeb() {
   contador.textContent = fotosWeb.length + '/5 fotos elegidas';
   elegidas.replaceChildren();
@@ -1511,7 +1520,29 @@ function actualizarFotosWeb() {
     const caja = document.createElement('div');
     const img = document.createElement('img');
 
-    img.src = foto.url;
+    img.alt = 'Foto seleccionada ' + (indice + 1);
+    const aviso = document.createElement('small');
+    aviso.setAttribute('role','status');
+    aviso.style.cssText = 'display:block;color:#ffcf91;overflow-wrap:anywhere';
+    let intentoAlternativo = false;
+    img.onload = () => { aviso.textContent = ''; };
+    img.onerror = () => {
+      if (!intentoAlternativo && foto.url && img.src !== foto.url) {
+        intentoAlternativo = true;
+        img.src = foto.url;
+        return;
+      }
+      aviso.textContent = 'No se puede mostrar esta foto. Quítala y elige otra o usa una foto propia.';
+    };
+    if (foto.vistaPrevia) img.src = foto.vistaPrevia;
+    else if (foto.archivo) {
+      aviso.textContent = 'Preparando vista previa...';
+      locuraLeerVistaPrevia(foto.archivo).then(url => {
+        if (img.isConnected) img.src = url;
+      }).catch(() => {
+        if (img.isConnected) img.src = foto.url;
+      });
+    } else img.src = foto.url;
     img.style.cssText =
       'width:100%;height:140px;object-fit:contain;background:white;border-radius:10px';
 
@@ -1525,24 +1556,30 @@ function actualizarFotosWeb() {
       actualizarFotosWeb();
     };
 
-    caja.append(img, quitar);
+    caja.append(img, aviso, quitar);
     elegidas.append(caja);
   });
 }
 
 document.getElementById('locuraWebArchivos')
-  .addEventListener('change', function () {
-    Array.from(this.files).forEach(archivo => {
-      if (fotosWeb.length < 5) {
-        fotosWeb.push({
-          archivo: archivo,
-          url: URL.createObjectURL(archivo)
-        });
-      }
-    });
-
+  .addEventListener('change', async function () {
+    const archivos = Array.from(this.files);
     this.value = '';
-    actualizarFotosWeb();
+    this.disabled = true;
+    try {
+      for (const archivo of archivos) {
+        if (fotosWeb.length >= 5) break;
+        try {
+          if (!/^image\/(jpeg|png|webp)$/.test(archivo.type) || !archivo.size || archivo.size > 18*1024*1024) throw Error();
+          const imagen = await createImageBitmap(archivo);
+          imagen.close();
+          const vistaPrevia = await locuraLeerVistaPrevia(archivo);
+          if (fotosWeb.length >= 5) break;
+          fotosWeb.push({archivo, vistaPrevia, url: URL.createObjectURL(archivo)});
+          actualizarFotosWeb();
+        } catch { alert('No se pudo abrir la foto: ' + archivo.name + '. Usa JPG, PNG o WEBP válido.'); }
+      }
+    } finally { this.disabled = false; }
   });
 
 buscar.addEventListener('click', async () => {
@@ -1682,8 +1719,11 @@ buscar.addEventListener('click', async () => {
       { type: 'image/jpeg' }
     );
 
+    const vistaPrevia = await locuraLeerVistaPrevia(archivo);
+    if (!caja.isConnected || fotosWeb.length >= 5 || fotosWeb.some(f => f.original === foto.imageUrl)) return;
     fotosWeb.push({
       archivo: archivo,
+      vistaPrevia,
       url: URL.createObjectURL(archivo),
       original: foto.imageUrl,
       origen: foto.link
